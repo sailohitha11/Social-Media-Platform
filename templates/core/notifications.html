@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Notifications — Pulse{% endblock %}
+
+{% block content %}
+<div class="page-header">🔔 Notifications</div>
+
+{% for notif in notifications %}
+<div class="notif-item {% if not notif.is_read %}unread{% endif %}">
+  <div class="notif-icon {{ notif.notification_type }}">
+    {% if notif.notification_type == 'like' %}❤️
+    {% elif notif.notification_type == 'comment' %}💬
+    {% else %}➕{% endif %}
+  </div>
+  <div class="notif-text">
+    <a href="{% url 'profile' username=notif.sender.username %}" style="font-weight:600;">
+      {{ notif.sender.get_full_name|default:notif.sender.username }}
+    </a>
+    {% if notif.notification_type == 'like' %}
+      liked your <a href="{% url 'post_detail' post_id=notif.post.id %}" style="color:var(--accent);">post</a>.
+    {% elif notif.notification_type == 'comment' %}
+      commented on your <a href="{% url 'post_detail' post_id=notif.post.id %}" style="color:var(--accent);">post</a>.
+    {% else %}
+      started following you.
+    {% endif %}
+    <div class="notif-time">{{ notif.created_at|timesince }} ago</div>
+  </div>
+  <a href="{% url 'profile' username=notif.sender.username %}">
+    <img src="{{ notif.sender.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ notif.sender.username }}"
+         onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ notif.sender.username }}'">
+  </a>
+</div>
+{% empty %}
+<div class="empty-state">
+  <div class="empty-icon">🔔</div>
+  <h3>No notifications yet</h3>
+  <p>When someone likes or comments on your posts, you'll see it here.</p>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,95 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Pulse — Mini Social Platform{% endblock %}</title>
+  <meta name="description" content="{% block description %}Connect, share, and discover on Pulse — your mini social media platform.{% endblock %}" />
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💜</text></svg>" />
+</head>
+<body>
+
+{% if messages %}
+<div class="messages-container">
+  {% for message in messages %}
+  <div class="flash-msg {{ message.tags }}">
+    {% if message.tags == 'success' %}✅{% else %}⚠️{% endif %}
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a href="{% url 'feed' %}" class="sidebar-logo">
+      <div class="logo-icon">💜</div>
+      <span class="logo-text">Pulse</span>
+    </a>
+
+    <a href="{% url 'feed' %}" class="nav-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}">
+      <span class="nav-icon">🏠</span><span>Home</span>
+    </a>
+    <a href="{% url 'explore' %}" class="nav-item {% if request.resolver_match.url_name == 'explore' %}active{% endif %}">
+      <span class="nav-icon">🔍</span><span>Explore</span>
+    </a>
+    <a href="{% url 'notifications' %}" class="nav-item {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+      <span class="nav-icon">🔔</span><span>Notifications</span>
+      {% if unread_notifications > 0 %}
+      <span class="nav-badge">{{ unread_notifications }}</span>
+      {% endif %}
+    </a>
+    <a href="{% url 'profile' username=request.user.username %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+      <span class="nav-icon">👤</span><span>Profile</span>
+    </a>
+    <a href="{% url 'edit_profile' %}" class="nav-item {% if request.resolver_match.url_name == 'edit_profile' %}active{% endif %}">
+      <span class="nav-icon">⚙️</span><span>Settings</span>
+    </a>
+
+    <a href="{% url 'profile' username=request.user.username %}" class="sidebar-user">
+      <img src="{{ request.user.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ request.user.username }}"
+           onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ request.user.username }}'">
+      <div class="user-info">
+        <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="user-handle">@{{ request.user.username }}</div>
+      </div>
+    </a>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Right Panel -->
+  <aside class="right-panel">
+    {% block right_panel %}
+    <div class="panel-card">
+      <div class="panel-title">Who to follow</div>
+      {% for u in suggested_users %}
+      <div class="suggest-item">
+        <img src="{{ u.profile.get_avatar_url }}" class="avatar avatar-xs" alt="{{ u.username }}"
+             onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ u.username }}'">
+        <div style="flex:1;">
+          <div class="suggest-name"><a href="{% url 'profile' username=u.username %}">{{ u.get_full_name|default:u.username }}</a></div>
+          <div class="suggest-handle">@{{ u.username }}</div>
+        </div>
+        <button class="btn-follow follow-btn-sm" data-username="{{ u.username }}" style="padding:4px 12px;font-size:12px;">Follow</button>
+      </div>
+      {% empty %}
+      <p style="font-size:13px;color:var(--text2);">No suggestions right now.</p>
+      {% endfor %}
+    </div>
+    <div style="font-size:12px;color:var(--text3);padding:4px 8px;">
+      © 2025 Pulse · Built with Django
+    </div>
+    {% endblock %}
+  </aside>
+</div>
+
+<script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

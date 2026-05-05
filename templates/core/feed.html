@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Home — Pulse{% endblock %}
+
+{% block content %}
+<div class="page-header">🏠 Home</div>
+
+<!-- Post Composer -->
+<div class="composer">
+  <img src="{{ request.user.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ request.user.username }}"
+       onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ request.user.username }}'">
+  <div class="composer-body">
+    <form method="post" action="{% url 'create_post' %}" enctype="multipart/form-data" id="post-form">
+      {% csrf_token %}
+      {{ post_form.content }}
+      <div id="image-preview-wrap" style="display:none;position:relative;margin-top:10px;border-radius:12px;overflow:hidden;">
+        <img id="image-preview" src="" alt="Preview" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;" />
+        <button type="button" id="remove-image-btn" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:16px;">✕</button>
+      </div>
+      <div class="composer-actions">
+        <div class="composer-tools">
+          <label for="post-image-input" class="tool-btn" title="Add photo" style="cursor:pointer;">🖼️</label>
+          {{ post_form.image }}
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span id="char-count" class="char-count">2200</span>
+          <button type="submit" class="btn btn-primary btn-sm">Post</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Feed Tabs -->
+<div class="feed-tabs">
+  <a href="?tab=global" class="feed-tab {% if active_tab == 'global' or not active_tab %}active{% endif %}">
+    🌐 For You
+  </a>
+  <a href="?tab=following" class="feed-tab {% if active_tab == 'following' %}active{% endif %}">
+    👥 Following
+  </a>
+</div>
+
+<!-- Posts Feed -->
+{% for post in posts %}
+<article class="post-card">
+  <div class="post-header">
+    <a href="{% url 'profile' username=post.author.username %}">
+      <img src="{{ post.author.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ post.author.username }}"
+           onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ post.author.username }}'">
+    </a>
+    <div class="post-meta">
+      <a href="{% url 'profile' username=post.author.username %}" class="post-author">
+        {{ post.author.get_full_name|default:post.author.username }}
+      </a>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="post-handle">@{{ post.author.username }}</span>
+        <span class="post-time">· {{ post.created_at|timesince }} ago</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="post-content">{{ post.content }}</p>
+
+  {% if post.image %}
+  <div class="post-image-wrap">
+    <a href="{% url 'post_detail' post_id=post.id %}">
+      <img src="{{ post.image.url }}" alt="Post image" />
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="post-actions">
+    <button class="action-btn like-btn {% if post.id in liked_post_ids %}liked{% endif %}"
+            data-post-id="{{ post.id }}">
+      <span class="like-icon">{% if post.id in liked_post_ids %}❤️{% else %}🤍{% endif %}</span>
+      <span class="count">{{ post.likes_count }}</span>
+    </button>
+    <a href="{% url 'post_detail' post_id=post.id %}" class="action-btn">
+      💬 <span class="comment-count-{{ post.id }}">{{ post.comments_count }}</span>
+    </a>
+  </div>
+
+  <!-- Inline comment form -->
+  <form class="comment-form async-comment-form" data-post-id="{{ post.id }}" style="margin-top:12px;">
+    {% csrf_token %}
+    <img src="{{ request.user.profile.get_avatar_url }}" class="avatar avatar-xs" alt="{{ request.user.username }}"
+         onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ request.user.username }}'">
+    <input type="text" name="content" class="comment-input" placeholder="Write a comment..." autocomplete="off" />
+    <button type="submit" class="btn-icon" title="Post comment">➤</button>
+  </form>
+  <div id="comments-list-{{ post.id }}">
+    {% for comment in post.comments.all|slice:":2" %}
+    <div class="comment-item" style="margin-top:8px;">
+      <img src="{{ comment.author.profile.get_avatar_url }}" class="avatar avatar-xs" alt="{{ comment.author.username }}"
+           onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ comment.author.username }}'">
+      <div class="comment-body">
+        <div class="comment-author">{{ comment.author.username }}</div>
+        <div class="comment-text">{{ comment.content }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if request.user == post.author %}
+  <div class="post-menu">
+    <button class="menu-trigger">•••</button>
+    <div class="dropdown-menu">
+      <a href="{% url 'delete_post' post_id=post.id %}" class="dropdown-item danger"
+         onclick="return confirm('Delete this post?')">🗑️ Delete</a>
+    </div>
+  </div>
+  {% endif %}
+</article>
+{% empty %}
+<div class="empty-state">
+  <div class="empty-icon">{% if active_tab == 'following' %}👥{% else %}📭{% endif %}</div>
+  <h3>{% if active_tab == 'following' %}No posts from people you follow{% else %}No posts yet{% endif %}</h3>
+  <p>{% if active_tab == 'following' %}Follow some people or switch to <a href="?tab=global" style="color:var(--accent);">For You</a>{% else %}Be the first to post something!{% endif %}</p>
+</div>
+{% endfor %}
+{% endblock %}

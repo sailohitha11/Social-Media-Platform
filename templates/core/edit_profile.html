@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile — Pulse{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;gap:12px;">
+  <a href="{% url 'profile' username=request.user.username %}" class="btn-icon">←</a>
+  Edit Profile
+</div>
+
+<div class="settings-page">
+  <form method="post" enctype="multipart/form-data" action="{% url 'edit_profile' %}">
+    {% csrf_token %}
+
+    <!-- Account Info -->
+    <div class="settings-section">
+      <div class="settings-section-title">Account Information</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          {{ user_form.first_name }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          {{ user_form.last_name }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        {{ user_form.email }}
+      </div>
+    </div>
+
+    <!-- Profile Info -->
+    <div class="settings-section">
+      <div class="settings-section-title">Profile Details</div>
+      <div class="form-group">
+        <label class="form-label">Bio</label>
+        {{ profile_form.bio }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        {{ profile_form.location }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Website</label>
+        {{ profile_form.website }}
+      </div>
+    </div>
+
+    <!-- Avatar -->
+    <div class="settings-section">
+      <div class="settings-section-title">Profile Picture</div>
+      <div style="display:flex;align-items:center;gap:20px;margin-bottom:16px;">
+        <img src="{{ request.user.profile.get_avatar_url }}" class="avatar avatar-lg"
+             alt="{{ request.user.username }}"
+             onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ request.user.username }}'"/>
+        <div>
+          <p style="font-size:14px;color:var(--text2);margin-bottom:8px;">Upload a new profile picture (JPG, PNG, GIF)</p>
+          {{ profile_form.avatar }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner -->
+    <div class="settings-section">
+      <div class="settings-section-title">Profile Banner</div>
+      {% if request.user.profile.banner %}
+      <img src="{{ request.user.profile.banner.url }}" alt="Banner"
+           style="width:100%;height:120px;object-fit:cover;border-radius:12px;margin-bottom:12px;"/>
+      {% endif %}
+      <p style="font-size:14px;color:var(--text2);margin-bottom:8px;">Upload a banner image for your profile (recommended: 1500×500)</p>
+      {{ profile_form.banner }}
+    </div>
+
+    <div style="display:flex;gap:12px;justify-content:flex-end;">
+      <a href="{% url 'profile' username=request.user.username %}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+
+  <!-- Danger Zone -->
+  <div style="margin-top:40px;padding:20px;border:1px solid rgba(255,77,109,0.3);border-radius:var(--radius);background:rgba(255,77,109,0.05);">
+    <div style="font-size:15px;font-weight:700;color:var(--red);margin-bottom:8px;">⚠️ Account Actions</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:14px;">Log out of your account on this device.</p>
+    <a href="{% url 'logout' %}" class="btn btn-sm" style="background:rgba(255,77,109,0.15);color:var(--red);border:1px solid rgba(255,77,109,0.3);">
+      Log Out
+    </a>
+  </div>
+</div>
+{% endblock %}

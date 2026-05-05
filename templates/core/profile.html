@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}@{{ profile_user.username }} — Pulse{% endblock %}
+
+{% block content %}
+<!-- Banner -->
+{% if profile.banner %}
+<img src="{{ profile.banner.url }}" alt="Banner" class="profile-banner" />
+{% else %}
+<div class="profile-banner" style="background:linear-gradient(135deg,#1a1a2e,#7c6aff33,#a855f733);"></div>
+{% endif %}
+
+<div class="profile-header">
+  <div class="profile-actions">
+    {% if request.user == profile_user %}
+    <a href="{% url 'edit_profile' %}" class="btn btn-outline btn-sm">✏️ Edit Profile</a>
+    {% else %}
+    <button class="btn-follow {% if is_following %}following{% endif %}"
+            data-username="{{ profile_user.username }}">
+      {% if is_following %}Following{% else %}Follow{% endif %}
+    </button>
+    {% endif %}
+    <a href="{% url 'logout' %}" class="btn btn-outline btn-sm" {% if request.user != profile_user %}style="display:none"{% endif %}>Log Out</a>
+  </div>
+
+  <div class="profile-avatar-wrap">
+    <img src="{{ profile.get_avatar_url }}" class="avatar avatar-xl"
+         alt="{{ profile_user.username }}"
+         onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ profile_user.username }}'"/>
+  </div>
+
+  <h1 class="profile-name">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+  <div class="profile-handle">@{{ profile_user.username }}</div>
+
+  {% if profile.bio %}
+  <p class="profile-bio">{{ profile.bio }}</p>
+  {% endif %}
+
+  <div class="profile-meta">
+    {% if profile.location %}
+    <span class="profile-meta-item">📍 {{ profile.location }}</span>
+    {% endif %}
+    {% if profile.website %}
+    <a href="{{ profile.website }}" class="profile-meta-item" target="_blank" rel="noopener">🔗 Website</a>
+    {% endif %}
+    <span class="profile-meta-item">📅 Joined {{ profile_user.date_joined|date:"M Y" }}</span>
+  </div>
+
+  <div class="profile-stats">
+    <div class="stat-item">
+      <span class="stat-value">{{ posts.count }}</span>
+      <span class="stat-label">Posts</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="follower-count">{{ profile.followers_count }}</span>
+      <span class="stat-label">Followers</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value">{{ profile.following_count }}</span>
+      <span class="stat-label">Following</span>
+    </div>
+  </div>
+</div>
+
+<!-- Posts -->
+{% for post in posts %}
+<article class="post-card">
+  <div class="post-header">
+    <img src="{{ profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ profile_user.username }}"
+         onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ profile_user.username }}'">
+    <div class="post-meta">
+      <span class="post-author">{{ profile_user.get_full_name|default:profile_user.username }}</span>
+      <div style="display:flex;gap:6px;">
+        <span class="post-handle">@{{ profile_user.username }}</span>
+        <span class="post-time">· {{ post.created_at|timesince }} ago</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="post-content">{{ post.content }}</p>
+
+  {% if post.image %}
+  <div class="post-image-wrap">
+    <a href="{% url 'post_detail' post_id=post.id %}">
+      <img src="{{ post.image.url }}" alt="Post image" />
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="post-actions">
+    <button class="action-btn like-btn {% if post.id in liked_post_ids %}liked{% endif %}"
+            data-post-id="{{ post.id }}">
+      <span class="like-icon">{% if post.id in liked_post_ids %}❤️{% else %}🤍{% endif %}</span>
+      <span class="count">{{ post.likes_count }}</span>
+    </button>
+    <a href="{% url 'post_detail' post_id=post.id %}" class="action-btn">
+      💬 {{ post.comments_count }}
+    </a>
+  </div>
+
+  {% if request.user == profile_user %}
+  <div class="post-menu">
+    <button class="menu-trigger">•••</button>
+    <div class="dropdown-menu">
+      <a href="{% url 'delete_post' post_id=post.id %}" class="dropdown-item danger"
+         onclick="return confirm('Delete this post?')">🗑️ Delete</a>
+    </div>
+  </div>
+  {% endif %}
+</article>
+{% empty %}
+<div class="empty-state">
+  <div class="empty-icon">✍️</div>
+  <h3>No posts yet</h3>
+  <p>{% if request.user == profile_user %}Share something with the world!{% else %}{{ profile_user.username }} hasn't posted yet.{% endif %}</p>
+</div>
+{% endfor %}
+{% endblock %}

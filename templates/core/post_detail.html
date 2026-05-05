@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Post by @{{ post.author.username }} — Pulse{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;gap:12px;">
+  <a href="javascript:history.back()" class="btn-icon">←</a>
+  Post
+</div>
+
+<!-- Post -->
+<article class="post-card post-detail" style="padding:24px;">
+  <div class="post-header">
+    <a href="{% url 'profile' username=post.author.username %}">
+      <img src="{{ post.author.profile.get_avatar_url }}" class="avatar avatar-md" alt="{{ post.author.username }}"
+           onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ post.author.username }}'">
+    </a>
+    <div class="post-meta">
+      <a href="{% url 'profile' username=post.author.username %}" class="post-author" style="font-size:16px;">
+        {{ post.author.get_full_name|default:post.author.username }}
+      </a>
+      <div class="post-handle">@{{ post.author.username }}</div>
+    </div>
+    {% if request.user == post.author %}
+    <div class="post-menu" style="position:relative;margin-left:auto;">
+      <button class="menu-trigger" style="display:block;">•••</button>
+      <div class="dropdown-menu">
+        <a href="{% url 'delete_post' post_id=post.id %}" class="dropdown-item danger"
+           onclick="return confirm('Delete this post?')">🗑️ Delete</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <p class="post-content" style="font-size:17px;margin:16px 0;">{{ post.content }}</p>
+
+  {% if post.image %}
+  <div class="post-image-wrap" style="margin-bottom:16px;">
+    <img src="{{ post.image.url }}" alt="Post image" />
+  </div>
+  {% endif %}
+
+  <div class="post-time" style="font-size:13px;color:var(--text2);margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+    {{ post.created_at|date:"g:i A · M j, Y" }}
+  </div>
+
+  <div style="display:flex;gap:24px;padding-bottom:16px;border-bottom:1px solid var(--border);font-size:15px;">
+    <span><strong>{{ post.likes_count }}</strong> <span style="color:var(--text2);">Likes</span></span>
+    <span><strong>{{ post.comments_count }}</strong> <span style="color:var(--text2);">Comments</span></span>
+  </div>
+
+  <div class="post-actions" style="margin-top:8px;">
+    <button class="action-btn like-btn {% if post.id in liked_post_ids %}liked{% endif %}" data-post-id="{{ post.id }}">
+      <span class="like-icon">{% if post.id in liked_post_ids %}❤️{% else %}🤍{% endif %}</span>
+      <span class="count">{{ post.likes_count }}</span> Like
+    </button>
+  </div>
+</article>
+
+<!-- Comments Section -->
+<div style="padding:0 24px;">
+  <!-- Add Comment -->
+  <form class="comment-form async-comment-form" data-post-id="{{ post.id }}" style="margin:20px 0;gap:12px;">
+    {% csrf_token %}
+    <img src="{{ request.user.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ request.user.username }}"
+         onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ request.user.username }}'">
+    <input type="text" name="content" class="comment-input" placeholder="Write a comment..." autocomplete="off" />
+    <button type="submit" class="btn btn-primary btn-sm">Reply</button>
+  </form>
+
+  <!-- Comments List -->
+  <div id="comments-list-{{ post.id }}">
+    {% for comment in post.comments.all %}
+    <div class="comment-item">
+      <a href="{% url 'profile' username=comment.author.username %}">
+        <img src="{{ comment.author.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ comment.author.username }}"
+             onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ comment.author.username }}'">
+      </a>
+      <div class="comment-body">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a href="{% url 'profile' username=comment.author.username %}" class="comment-author">{{ comment.author.username }}</a>
+          <span style="font-size:12px;color:var(--text2);">{{ comment.created_at|timesince }} ago</span>
+        </div>
+        <div class="comment-text">{{ comment.content }}</div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="empty-state" style="padding:32px;">
+      <div class="empty-icon" style="font-size:32px;">💬</div>
+      <p>Be the first to comment!</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Explore — Pulse{% endblock %}
+
+{% block content %}
+<div class="page-header">🔍 Explore</div>
+
+<!-- Search Bar -->
+<form method="get" action="{% url 'explore' %}">
+  <div class="search-bar">
+    <span>🔍</span>
+    <input type="text" name="q" value="{{ query }}" placeholder="Search posts or people..." autofocus />
+    {% if query %}<a href="{% url 'explore' %}" style="color:var(--text2);font-size:18px;">✕</a>{% endif %}
+  </div>
+</form>
+
+{% if query %}
+  <!-- People Results -->
+  {% if users %}
+  <div style="padding:12px 24px;border-bottom:1px solid var(--border);">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">People</div>
+    {% for u in users %}
+    <div class="suggest-item" style="padding:10px 0;">
+      <a href="{% url 'profile' username=u.username %}">
+        <img src="{{ u.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ u.username }}"
+             onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ u.username }}'">
+      </a>
+      <div style="flex:1;">
+        <a href="{% url 'profile' username=u.username %}" class="suggest-name">{{ u.get_full_name|default:u.username }}</a>
+        <div class="suggest-handle">@{{ u.username }}</div>
+        {% if u.profile.bio %}<div style="font-size:13px;color:var(--text2);margin-top:2px;">{{ u.profile.bio|truncatechars:80 }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Post Results -->
+  <div style="padding:12px 24px 0;">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Posts</div>
+  </div>
+  {% for post in posts %}
+  <article class="post-card">
+    <div class="post-header">
+      <a href="{% url 'profile' username=post.author.username %}">
+        <img src="{{ post.author.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ post.author.username }}"
+             onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ post.author.username }}'">
+      </a>
+      <div class="post-meta">
+        <a href="{% url 'profile' username=post.author.username %}" class="post-author">{{ post.author.get_full_name|default:post.author.username }}</a>
+        <div style="display:flex;gap:6px;">
+          <span class="post-handle">@{{ post.author.username }}</span>
+          <span class="post-time">· {{ post.created_at|timesince }} ago</span>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'post_detail' post_id=post.id %}"><p class="post-content">{{ post.content }}</p></a>
+    {% if post.image %}
+    <div class="post-image-wrap"><img src="{{ post.image.url }}" alt="Post image" /></div>
+    {% endif %}
+    <div class="post-actions">
+      <button class="action-btn like-btn {% if post.id in liked_post_ids %}liked{% endif %}" data-post-id="{{ post.id }}">
+        <span class="like-icon">{% if post.id in liked_post_ids %}❤️{% else %}🤍{% endif %}</span>
+        <span class="count">{{ post.likes_count }}</span>
+      </button>
+      <a href="{% url 'post_detail' post_id=post.id %}" class="action-btn">💬 {{ post.comments_count }}</a>
+    </div>
+  </article>
+  {% empty %}
+  <div class="empty-state"><div class="empty-icon">🔎</div><h3>No results found</h3><p>Try a different search term.</p></div>
+  {% endfor %}
+
+{% else %}
+  <!-- Default: All Recent Posts -->
+  <div style="padding:12px 24px 0;">
+    <div style="font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Recent Posts</div>
+  </div>
+  {% for post in posts %}
+  <article class="post-card">
+    <div class="post-header">
+      <a href="{% url 'profile' username=post.author.username %}">
+        <img src="{{ post.author.profile.get_avatar_url }}" class="avatar avatar-sm" alt="{{ post.author.username }}"
+             onerror="this.src='https://api.dicebear.com/7.x/identicon/svg?seed={{ post.author.username }}'">
+      </a>
+      <div class="post-meta">
+        <a href="{% url 'profile' username=post.author.username %}" class="post-author">{{ post.author.get_full_name|default:post.author.username }}</a>
+        <div style="display:flex;gap:6px;">
+          <span class="post-handle">@{{ post.author.username }}</span>
+          <span class="post-time">· {{ post.created_at|timesince }} ago</span>
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'post_detail' post_id=post.id %}"><p class="post-content">{{ post.content }}</p></a>
+    {% if post.image %}
+    <div class="post-image-wrap"><img src="{{ post.image.url }}" alt="Post image" /></div>
+    {% endif %}
+    <div class="post-actions">
+      <button class="action-btn like-btn {% if post.id in liked_post_ids %}liked{% endif %}" data-post-id="{{ post.id }}">
+        <span class="like-icon">{% if post.id in liked_post_ids %}❤️{% else %}🤍{% endif %}</span>
+        <span class="count">{{ post.likes_count }}</span>
+      </button>
+      <a href="{% url 'post_detail' post_id=post.id %}" class="action-btn">💬 {{ post.comments_count }}</a>
+    </div>
+  </article>
+  {% empty %}
+  <div class="empty-state"><div class="empty-icon">🌐</div><h3>Nothing here yet</h3><p>Be the first to post something!</p></div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
